@@ -52,8 +52,8 @@ gdb --args ./fuzzing_xpdf/install/bin/pdftotext ./poc/<crash_file_name> ./fuzzin
 As it was my first fuzzing exercise I didn't do any automated triaging of the crashes. I preferred focusing on one particular crash file (see `poc` folder) and patching the associated vulnerability.
 
 - **Location:** `ObjectStream::getObject` (`XRef.cc:183`) — `SIGSEGV`
-- **Root cause:** `<1-2 lines, e.g. NULL pointer deref / missing check on ...>`
-- **Fix:** `<1 line describing the patch + link to patch/diff file if committed>`
+- **Root cause:**
+- **Fix:**
 - **Note:** Distinct from `CVE-2019-13288`; because of (thanks to ?) my seed corpus, I got a lot more crashes than the base exercise and preferred getting familiar with the fuzzing approach rather than finding a precise CVE.
 
 ## Personal notes
