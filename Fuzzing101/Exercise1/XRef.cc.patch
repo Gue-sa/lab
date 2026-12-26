@@ -1,0 +1,43 @@
+--- a/xpdf/XRef.cc
++++ b/xpdf/XRef.cc
+@@ -80,6 +80,7 @@
+   nObjects = 0;
+   objs = NULL;
+   objNums = NULL;
++  offsets = 0;
+ 
+   if (!xref->fetch(objStrNum, 0, &objStr)->isStream()) {
+     goto err1;
+@@ -121,7 +122,6 @@
+       obj1.free();
+       obj2.free();
+       delete parser;
+-      gfree(offsets);
+       goto err1;
+     }
+     objNums[i] = obj1.getInt();
+@@ -131,7 +131,6 @@
+     if (objNums[i] < 0 || offsets[i] < 0 ||
+ 	(i > 0 && offsets[i] < offsets[i-1])) {
+       delete parser;
+-      gfree(offsets);
+       goto err1;
+     }
+   }
+@@ -161,8 +160,16 @@
+   }
+ 
+   gfree(offsets);
++  objStr.free();
++  return;
+ 
+  err1:
++  delete[] objs;
++  objs = NULL;
++  gfree(objNums);
++  objNums = NULL;
++  gfree(offsets);
++  nObjects = 0;
+   objStr.free();
+   return;
+ }

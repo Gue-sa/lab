@@ -36,7 +36,7 @@ gdb --args ./fuzzing_xpdf/install/bin/pdftotext ./poc/id:000000,sig:11,src:00000
 ## Results
 
 - **OS:** Linux 7.4.0-1-cachyos
-- **CPU:** AMD Ryzen 7 260 (16) @ 5.10 GHz
+- **CPU:** AMD Ryzen 7 260 (16) @ 5.10 GHz (1 core used)
 - **Memory:** 32GB DDR5
 - **AFL++ version:** 5.03c
 - **Runtime:** 20 min 5 sec
@@ -52,8 +52,8 @@ gdb --args ./fuzzing_xpdf/install/bin/pdftotext ./poc/id:000000,sig:11,src:00000
 As it was my first fuzzing exercise I didn't do any automated triaging of the crashes. I preferred focusing on one particular crash file (see `poc` folder) and patching the associated vulnerability.
 
 - **Location:** `ObjectStream::getObject` (`XRef.cc:183`) — `SIGSEGV`
-- **Root cause:**
-- **Fix:**
+- **Root cause:** `NULL Pointer Dereference`. Here, the constructor of `ObjectStream` is at fault. `nObjects` is assigned a value before determining if `objNums` will be a valid pointer, thus passing the `objIdx < nObjects` test and causing a `SIGSEGV` when accessing the invalid `objNums`. It happens following an `err1`, which does not reset `nObjects` to `0`.
+- **Fix:** Ensuring `objs`, `objNums`, `offsets` and `nObjects` are properly destroyed / nulled in `err1` (see `XRef.cc.patch`).
 - **Note:** Distinct from `CVE-2019-13288`; because of (thanks to ?) my seed corpus, I got a lot more crashes than the base exercise and preferred getting familiar with the fuzzing approach rather than finding a precise CVE.
 
 ## Personal notes
