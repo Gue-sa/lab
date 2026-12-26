@@ -18,13 +18,13 @@ Fuzzing exercise against XPDF 3.02 using AFL++ to get familiar with the approach
 
 ```shell
 ./build.sh debug
-./fuzzing_xpdf/install/bin/pdftotext ./poc/<crash_file_name> ./fuzzing_xpdf/output
+./fuzzing_xpdf/install/bin/pdftotext ./poc/id:000000,sig:11,src:000002,time:1928,execs:3704,op:quick,pos:27 ./fuzzing_xpdf/output
 ```
 
 ### 3. Debugging
 
 ```shell
-gdb --args ./fuzzing_xpdf/install/bin/pdftotext ./poc/<crash_file_name> ./fuzzing_xpdf/output
+gdb --args ./fuzzing_xpdf/install/bin/pdftotext ./poc/id:000000,sig:11,src:000002,time:1928,execs:3704,op:quick,pos:27 ./fuzzing_xpdf/output
 ```
 
 ## Strategy
