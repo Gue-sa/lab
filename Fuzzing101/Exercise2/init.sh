@@ -14,8 +14,8 @@ tar -xvzf exif-0_6_15-release.tar.gz
 mv ./exif-exif-0_6_15-release ./exif
 
 # Raw seed corpus downloading
-mkdir images_raw_corpus
-cd images_raw_corpus
+mkdir raw_corpus
+cd raw_corpus
 git clone --no-checkout https://github.com/ianare/exif-py.git
 cd exif-py
 git switch --detach a69bf74770caf6b333221658f5092ed69f99faac
