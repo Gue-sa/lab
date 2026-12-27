@@ -26,14 +26,14 @@ esac
 rm -rf "$INSTALL_DIR"
 
 cd "$ROOT_DIR/fuzzing_libexif/libexif-0.6.14"
-if [ -f Makefile ]; then make clean; fi
+make -C libexif clean
 CC="$CC_BIN" CXX="$CXX_BIN" CFLAGS="$OPT_CFLAGS" CXXFLAGS="$OPT_CFLAGS" \
   ./configure --prefix="$INSTALL_DIR" --enable-shared=no
 make
 make -C libexif install
 
 cd "$ROOT_DIR/fuzzing_libexif/exif"
-if [ -f Makefile ]; then make clean; fi
+make clean
 [ -f configure ] || autoreconf -i
 CC="$CC_BIN" CXX="$CXX_BIN" CFLAGS="$OPT_CFLAGS" CXXFLAGS="$OPT_CFLAGS" \
   PKG_CONFIG_PATH="$INSTALL_DIR/lib/pkgconfig" \
