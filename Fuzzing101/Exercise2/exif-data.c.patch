@@ -1,0 +1,49 @@
+--- a/exif-data.c
++++ b/exif-data.c
+@@ -696,13 +696,13 @@
+ 
+ void
+ exif_data_load_data (ExifData *data, const unsigned char *d_orig,
+-		     unsigned int ds_orig)
++		     unsigned int ds)
+ {
+ 	unsigned int l;
+ 	ExifLong offset;
+ 	ExifShort n;
+ 	const unsigned char *d = d_orig;
+-	unsigned int ds = ds_orig, len;
++	unsigned int len;
+ 
+ 	if (!data || !data->priv || !d || !ds)
+ 		return;
+@@ -788,7 +788,7 @@
+ 		  "Found EXIF header.");
+ 
+ 	/* Byte order (offset 6, length 2) */
+-	if (ds < 14)
++	if (ds < 14 || ds > 0xfffe)
+ 		return;
+ 	if (!memcmp (d + 6, "II", 2))
+ 		data->priv->order = EXIF_BYTE_ORDER_INTEL;
+@@ -806,6 +806,12 @@
+ 
+ 	/* IFD 0 offset */
+ 	offset = exif_get_long (d + 10, data->priv->order);
++
++	if (offset > ds)
++	{
++		return;
++	}
++
+ 	exif_log (data->priv->log, EXIF_LOG_CODE_DEBUG, "ExifData",
+ 		  "IFD 0 at %i.", (int) offset);
+ 
+@@ -826,7 +832,7 @@
+ 			  "IFD 1 at %i.", (int) offset);
+ 
+ 		/* Sanity check. */
+-		if (offset > ds - 6) {
++		if (offset > ds || offset > ds - 6) {
+ 			exif_log (data->priv->log, EXIF_LOG_CODE_CORRUPT_DATA,
+ 				  "ExifData", "Bogus offset.");
+ 			return;

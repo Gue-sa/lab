@@ -1,0 +1,16 @@
+--- a/exif-entry.c
++++ b/exif-entry.c
+@@ -160,7 +160,12 @@
+ 	ExifRational r;
+ 	ExifSRational sr;
+ 
+-	if (!e || !e->priv) return;
++	if (!e || !e->priv || !e->data) return;
++
++	unsigned int fmt_size = exif_format_get_size(e->format);
++	unsigned int expected_size = e->components * fmt_size;
++
++	if (e->size < expected_size || e->components > (~0)/fmt_size) return;
+ 
+ 	switch (e->tag) {
+ 	
