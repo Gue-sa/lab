@@ -24,6 +24,8 @@ casr-afl -i ./fuzzing_libexif/out_saved/ -o ./fuzzing_libexif/out-triaged
 ```shell
 ./fuzzing_libexif/install/bin/exif ./poc/cve-2012-2836
 ./fuzzing_libexif/install/bin/exif ./poc/cve-2009-3895
+./fuzzing_libexif/install/bin/exif ./poc/vuln3
+./fuzzing_libexif/install/bin/exif ./poc/vuln4
 ```
 
 ### 3. Debugging
@@ -32,9 +34,11 @@ casr-afl -i ./fuzzing_libexif/out_saved/ -o ./fuzzing_libexif/out-triaged
 ./build.sh debug
 gdb --args ./fuzzing_libexif/install/bin/exif ./poc/cve-2012-2836
 gdb --args ./fuzzing_libexif/install/bin/exif ./poc/cve-2009-3895
+gdb --args ./fuzzing_libexif/install/bin/exif ./poc/vuln3
+gdb --args ./fuzzing_libexif/install/bin/exif ./poc/vuln4
 ```
 
-### 4. Applying and verifying the fix
+### 4. Applying and verifying the fixes
 
 ```shell
 # CVE-2012-2836
@@ -54,7 +58,7 @@ patch -p1 ./fuzzing_libexif/libexif-0.6.14/libexif/exif-entry.c < ./exif-entry.c
 
 | Instance    | Role / Focus                              | Env                      | Flags                  | Corpus | Build |
 |:------------|:------------------------------------------|:-------------------------|:-----------------------|:-------|:------|
-| `main`      | Final sync + deterministinc exploration   | `AFL_FINAL_SYNC=1`       | `-p fast -D`           | min    | fuzz  |
+| `main`      | Final sync + deterministic exploration    | `AFL_FINAL_SYNC=1`       | `-p fast -D`           | min    | fuzz  |
 | `s_explore` | New paths discovery                       | /                        | `-p explore -L 0`      | min    | fuzz  |
 | `s_binary`  | Promising paths                           | /                        | `-p exploit -a binary` | min    | fuzz  |
 | `s_rare`    | Rarest edges                              | /                        | `-p rare -Z`           | min    | fuzz  |
@@ -67,13 +71,13 @@ patch -p1 ./fuzzing_libexif/libexif-0.6.14/libexif/exif-entry.c < ./exif-entry.c
 
 - **Environment:** Linux 7.4.0-1-cachyos | AMD Ryzen 7 260 | 30.6 GiB DDR5
 - **Fuzzer:** AFL++ 5.03c
-- **Runtime:** 3h 58m 57s (cumulated: 31h 51m 29s)
-- **Throughput:** 8,439 exec/s (120,985,330 total execs)
-- **Coverage:** 3369 edges found, 846 covered (25 %) (afl-showmap -C)
-- **Corpus:** 109 raw entries, 41 minimized
-- **Stability:** min: 100 %, max: 100 %
-- **Crashes:** 326 saved (4 unique after triage)
-- **Hangs:** 112 saved
+- **Runtime:** **3h 58m 57s** (cumulated: **31h 51m 29s**)
+- **Throughput:** **8,439** exec/s (**120,985,330** total execs)
+- **Coverage:** **3846/3369** edges (**25.11 %**) (afl-showmap -C)
+- **Corpus:** **109** raw entries, **41** minimized
+- **Stability:** min: **100 %**, max: **100 %**
+- **Crashes:** **326** saved (**4** unique after triage)
+- **Hangs:** **112** saved
 
 | Instance  | Execs/s | Total execs | Own finds | Imported | Saved crashes | Saved Hangs | Stability |
 |:----------|:--------|:------------|:----------|:---------|:--------------|:------------|:----------|
@@ -90,44 +94,39 @@ patch -p1 ./fuzzing_libexif/libexif-0.6.14/libexif/exif-entry.c < ./exif-entry.c
 
 ### CVE-2012-2836
 
-[QUICK DESCRIPTION]
+A crafted image with invalid thumbnail offset/size values makes libexif read outside the EXIF buffer.
 
-- **Type / Signal:** [TYPE, SIGNAL]
-- **Location:** [LOCATION IN THE CODE]
-- **Root cause:** [DESCRIPTION]
-- **Fix:** [QUICK DESCRIPTION]
-- **Note:** [QUICK REMARKS IF NEEDED]
+
+- **Type / Signal:** CWE-119, `SIGSEGV`
+- **Location:** `libexif/exif-data.c`, `exif_data_load_data()`
+- **Root cause:** Insufficient bounds checking of the file-controlled thumbnail offset and size. Their sum can overflow and bypass the check, leading to an invalid `memcpy`.
+- **Fix:** Validate both values without overflow before copying (see `exif-data.c.patch`).
+- **Note:** Reached through several paths through the function.
 
 ### CVE-2009-3895
 
-[QUICK DESCRIPTION]
-
-- **Type / Signal:** [TYPE, SIGNAL]
-- **Location:** [LOCATION IN THE CODE]
-- **Root cause:** [DESCRIPTION]
-- **Fix:** [QUICK DESCRIPTION]
-- **Note:** [QUICK REMARKS IF NEEDED]
+- **Type / Signal:** CWE-119, `SIGSEGV`
+- **Location:** `libexif/exif-entry.c`, `exif_entry_fix()`
+- **Root cause:** Insufficient bounds checking of the file-controlled EXIF entry buffer. A too large `components` field value can lead to an overflow in following calculations and to an invalid buffer read in `exif_get_slong()`.
+- **Fix:** Reject the entry if `e->components > (~0U) / fmt_size` or `e->size < e->components * fmt_size`.
 
 ### Vuln n°3
 
-[QUICK DESCRIPTION]
-
-- **Type / Signal:** [TYPE, SIGNAL]
-- **Location:** [LOCATION IN THE CODE]
-- **Root cause:** [DESCRIPTION]
-- **Fix:** [QUICK DESCRIPTION]
-- **Note:** [QUICK REMARKS IF NEEDED]
+- **Type / Signal:** `SIGSEGV`
+- **Location:** Suspects:
+  - `libexif/exif-data.c`, `exif_data_load_data()`
+  - `libexif/exif-loader.c`, `exif_loader_get_data()` 
 
 ### Vuln n°4
 
-[QUICK DESCRIPTION]
-
-- **Type / Signal:** [TYPE, SIGNAL]
-- **Location:** [LOCATION IN THE CODE]
-- **Root cause:** [DESCRIPTION]
-- **Fix:** [QUICK DESCRIPTION]
-- **Note:** [QUICK REMARKS IF NEEDED]
+- **Type / Signal:** `SIGSEGV`
+- **Location:** Suspects:
+  - `exif-mnote-data-olympus.c`, `exif_mnote_data_olympus_load()`
+  - `libexif/exif-mnote-data.c`, `exif_mnote_data_load()`
+  - `libexif/exif-data.c`, `exif_data_load_data()`
+  - `libexif/exif-loader.c`, `exif_loader_get_data()`
 
 ## Personal notes
 
-- Should try using ASan.
+- I should use ASan starting from the next exercise.
+- Should come back later and investigate vulns n°3 and 4.
